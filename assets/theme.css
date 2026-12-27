@@ -1,0 +1,42 @@
+/*
+ * Design Tokens — Edit values here to restyle the entire site.
+ */
+:root {
+  /* Colors */
+  --bg: #ffffff;
+  --surface: #f2f2f2;
+  --text: #111111;
+  --muted: #666666;
+  --focus: #111111;
+
+  --header-bg: #000000;
+  --header-text: #ffffff;
+  --header-muted: rgba(255, 255, 255, 0.72);
+  --header-active: #ffffff;
+  --drawer-bg: #000000;
+  --lightbox-backdrop: rgba(8, 8, 8, 0.96);
+
+  /* Typography */
+  --font-sans: "Sansation", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --title-size: 1.75rem;
+  --nav-size: 1.35rem;
+  --page-title-size: 1.25rem;
+  --body-size: 0.98rem;
+
+  /* Layout & Spacing */
+  --max-width: 1000px;
+  --page-x: clamp(1.25rem, 4vw, 2.5rem);
+  --gap: 1.25rem;
+  --gap-mobile: 1rem;
+  --header-pad-top: 1.4rem;
+  --header-pad-bottom: 1.7rem;
+  --header-min-height: 78px;
+  --drawer-width: min(290px, 78vw);
+
+  /* Motion */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 160ms;
+  --duration-normal: 220ms;
+  --duration-drawer: 260ms;
+}

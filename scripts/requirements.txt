@@ -1,0 +1,3 @@
+Pillow>=9.0.1
+# Optional: uncomment to support Apple .heic / .heif exports
+# pillow-heif>=0.16.0

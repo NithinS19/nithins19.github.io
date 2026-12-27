@@ -1,70 +1,7 @@
 (() => {
   "use strict";
 
-  /* Header Hamburger Dropdown Menu (runs on all pages) */
-  function initMenu() {
-    const toggleBtn = document.querySelector(".menu-toggle");
-    const menuEl = document.getElementById("site-menu");
-    const wrapEl = document.querySelector(".site-menu-wrap");
-    if (!toggleBtn || !menuEl || !wrapEl) return;
-
-    let closeTimer = 0;
-
-    function isOpen() {
-      return toggleBtn.getAttribute("aria-expanded") === "true";
-    }
-
-    function openMenu() {
-      if (closeTimer) {
-        clearTimeout(closeTimer);
-        closeTimer = 0;
-      }
-      menuEl.hidden = false;
-      toggleBtn.setAttribute("aria-expanded", "true");
-      toggleBtn.setAttribute("aria-label", "Close navigation menu");
-      requestAnimationFrame(() => {
-        menuEl.classList.add("is-open");
-      });
-    }
-
-    function closeMenu(restoreFocus = false) {
-      if (!isOpen()) return;
-      toggleBtn.setAttribute("aria-expanded", "false");
-      toggleBtn.setAttribute("aria-label", "Open navigation menu");
-      menuEl.classList.remove("is-open");
-      closeTimer = window.setTimeout(() => {
-        if (!isOpen()) menuEl.hidden = true;
-      }, 260);
-      if (restoreFocus) {
-        toggleBtn.focus({ preventScroll: true });
-      }
-    }
-
-    toggleBtn.addEventListener("click", () => {
-      if (isOpen()) {
-        closeMenu();
-      } else {
-        openMenu();
-      }
-    });
-
-    document.addEventListener("click", (event) => {
-      if (isOpen() && !wrapEl.contains(event.target)) {
-        closeMenu();
-      }
-    });
-
-    window.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && isOpen()) {
-        event.preventDefault();
-        closeMenu(true);
-      }
-    });
-  }
-
-  initMenu();
-
-  /* Gallery & Lightbox (only runs on index.html) */
+  /* Gallery & Lightbox (runs on index.html) */
   const galleryEl = document.getElementById("gallery");
   const lightboxEl = document.getElementById("lightbox");
   if (!galleryEl || !lightboxEl) return;
@@ -76,7 +13,13 @@
   const prevBtn = lightboxEl.querySelector(".lightbox-prev");
   const nextBtn = lightboxEl.querySelector(".lightbox-next");
 
+  const BATCH_SIZE = 24;
+
   let photos = [];
+  let slugToIndex = new Map();
+  let renderedCount = 0;
+  let batchObserver = null;
+  let sentinelEl = null;
   let currentIndex = -1;
   let lastTriggerEl = null;
 
@@ -201,13 +144,78 @@
     return figure;
   }
 
-  function renderGallery() {
-    galleryEl.textContent = "";
-    if (!photos.length) return;
+  function getPhotoSlug(photo, index) {
+    const explicit = nonEmpty(photo.slug);
+    if (explicit) return explicit;
+    const source = nonEmpty(photo.full) || nonEmpty(photo.thumb);
+    if (source) {
+      const clean = source.split(/[?#]/)[0];
+      const file = clean.split("/").pop() || "";
+      const stem = file.replace(/\.[^.]+$/, "").trim().toLowerCase();
+      if (stem) return stem;
+    }
+    return `photo-${index + 1}`;
+  }
 
+  function getHashSlug() {
+    const raw = window.location.hash.replace(/^#/, "");
+    if (!raw) return "";
+    try {
+      return decodeURIComponent(raw).trim().toLowerCase();
+    } catch {
+      return raw.trim().toLowerCase();
+    }
+  }
+
+  function setPhotoHash(index, mode) {
+    if (mode === "none" || !photos[index]) return;
+    const slug = photos[index]._slug;
+    if (!slug) return;
+    const targetHash = `#${encodeURIComponent(slug)}`;
+    if (window.location.hash === targetHash) return;
+    try {
+      if (mode === "push") {
+        history.pushState({ photoSlug: slug }, "", targetHash);
+      } else {
+        history.replaceState({ photoSlug: slug }, "", targetHash);
+      }
+    } catch {
+      // Ignore history API restrictions on non-HTTP origins.
+    }
+  }
+
+  function clearPhotoHash() {
+    const slug = getHashSlug();
+    if (!slug || !slugToIndex.has(slug)) return;
+    try {
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+    } catch {
+      // Ignore history API restrictions on non-HTTP origins.
+    }
+  }
+
+  function disconnectBatchObserver() {
+    if (batchObserver) {
+      batchObserver.disconnect();
+      batchObserver = null;
+    }
+    if (sentinelEl && sentinelEl.parentNode) {
+      sentinelEl.remove();
+    }
+    sentinelEl = null;
+  }
+
+  function renderNextBatch() {
+    if (renderedCount >= photos.length) {
+      disconnectBatchObserver();
+      return;
+    }
+
+    const start = renderedCount;
+    const end = Math.min(start + BATCH_SIZE, photos.length);
     const fragment = document.createDocumentFragment();
 
-    for (let i = 0; i < photos.length; i += 2) {
+    for (let i = start; i < end; i += 2) {
       const row = document.createElement("div");
       row.className = "gallery-row";
 
@@ -226,7 +234,49 @@
       fragment.appendChild(row);
     }
 
-    galleryEl.appendChild(fragment);
+    if (sentinelEl && sentinelEl.parentNode === galleryEl) {
+      galleryEl.insertBefore(fragment, sentinelEl);
+    } else {
+      galleryEl.appendChild(fragment);
+    }
+
+    renderedCount = end;
+
+    if (renderedCount >= photos.length) {
+      disconnectBatchObserver();
+    }
+  }
+
+  function renderGallery() {
+    disconnectBatchObserver();
+    galleryEl.textContent = "";
+    renderedCount = 0;
+    if (!photos.length) return;
+
+    renderNextBatch();
+
+    if (renderedCount < photos.length) {
+      if ("IntersectionObserver" in window) {
+        sentinelEl = document.createElement("div");
+        sentinelEl.className = "gallery-sentinel";
+        sentinelEl.setAttribute("aria-hidden", "true");
+        galleryEl.appendChild(sentinelEl);
+
+        batchObserver = new IntersectionObserver(
+          (entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) {
+              renderNextBatch();
+            }
+          },
+          { rootMargin: "600px 0px" }
+        );
+        batchObserver.observe(sentinelEl);
+      } else {
+        while (renderedCount < photos.length) {
+          renderNextBatch();
+        }
+      }
+    }
   }
 
   function renderLightboxMeta(photo) {
@@ -385,7 +435,7 @@
     }
   }
 
-  function showPhoto(index) {
+  function showPhoto(index, historyMode = "replace") {
     if (!photos.length) return;
     currentIndex = (index + photos.length) % photos.length;
     const photo = photos[currentIndex];
@@ -409,11 +459,12 @@
 
     renderLightboxMeta(photo);
     preloadAdjacent(currentIndex);
+    setPhotoHash(currentIndex, historyMode);
   }
 
-  function openLightbox(index, triggerEl) {
+  function openLightbox(index, triggerEl, historyMode = "push") {
     lastTriggerEl = triggerEl || document.activeElement;
-    showPhoto(index);
+    showPhoto(index, historyMode);
     if (!lightboxEl.open) {
       lightboxEl.showModal();
     }
@@ -423,6 +474,20 @@
   function closeLightbox() {
     if (lightboxEl.open) {
       lightboxEl.close();
+    }
+  }
+
+  function syncFromHash() {
+    const slug = getHashSlug();
+    if (slug && slugToIndex.has(slug)) {
+      const idx = slugToIndex.get(slug);
+      if (lightboxEl.open) {
+        if (idx !== currentIndex) showPhoto(idx, "none");
+      } else {
+        openLightbox(idx, null, "none");
+      }
+    } else if (!slug && lightboxEl.open) {
+      closeLightbox();
     }
   }
 
@@ -445,10 +510,14 @@
     resetZoom(true);
     lightboxImg.src = "";
     lightboxImg.alt = "";
+    clearPhotoHash();
     if (lastTriggerEl && typeof lastTriggerEl.focus === "function") {
       lastTriggerEl.focus({ preventScroll: true });
     }
   });
+
+  window.addEventListener("hashchange", syncFromHash);
+  window.addEventListener("popstate", syncFromHash);
 
   // Keyboard navigation and zoom shortcuts while lightbox is open
   window.addEventListener("keydown", (event) => {
@@ -780,10 +849,21 @@
       const data = await response.json();
       if (!Array.isArray(data)) return;
 
-      photos = data.filter((item) => item && typeof item.thumb === "string" && item.thumb.trim());
+      photos = data
+        .filter((item) => item && typeof item.thumb === "string" && item.thumb.trim())
+        .map((item, idx) => ({ ...item, _slug: getPhotoSlug(item, idx) }));
+
+      slugToIndex = new Map();
+      photos.forEach((photo, idx) => {
+        if (!slugToIndex.has(photo._slug)) {
+          slugToIndex.set(photo._slug, idx);
+        }
+      });
+
       renderGallery();
       if (photos.length) {
         injectStructuredData(photos);
+        syncFromHash();
       }
     } catch {
       // Fail silently to keep the canvas completely clean.
