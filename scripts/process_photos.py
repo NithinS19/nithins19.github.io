@@ -33,10 +33,10 @@ THUMBS_DIR = ROOT / "photos" / "thumbs"
 FULL_DIR = ROOT / "photos" / "full"
 MANIFEST_PATH = ROOT / "photos" / "photos.json"
 
-THUMB_WIDTH = 600
-THUMB_QUALITY = 80
+THUMB_WIDTH = 1200
+THUMB_QUALITY = 84
 FULL_LONG_EDGE = 2560
-FULL_QUALITY = 82
+FULL_QUALITY = 88
 
 SUPPORTED_EXTENSIONS = {
     ".jpg",
@@ -50,7 +50,9 @@ SUPPORTED_EXTENSIONS = {
     ".heif",
 }
 
-RESAMPLE_LANCZOS = getattr(Image, "Resampling", Image).LANCZOS
+RESAMPLE_LANCZOS = (
+    Image.Resampling.LANCZOS if hasattr(Image, "Resampling") else Image.LANCZOS
+)
 
 # Standard EXIF tag IDs
 TAG_MAKE = 0x010F
