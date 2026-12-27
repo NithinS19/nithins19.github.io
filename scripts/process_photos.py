@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Convert heavy edited images in raw_exports/ into WebP assets and update photos.json.
+"""Convert heavy edited images in _local/raw_exports/ into WebP assets and update photos/photos.json.
 
 Usage:
-    python process_photos.py
-    python process_photos.py --force
+    python scripts/process_photos.py
+    python scripts/process_photos.py --force
 """
 
 from __future__ import annotations
@@ -25,11 +25,11 @@ except ImportError:
     pass
 
 
-ROOT = Path(__file__).resolve().parent
-RAW_DIR = ROOT / "raw_exports"
+ROOT = Path(__file__).resolve().parent.parent
+RAW_DIR = ROOT / "_local" / "raw_exports"
 THUMBS_DIR = ROOT / "photos" / "thumbs"
 FULL_DIR = ROOT / "photos" / "full"
-MANIFEST_PATH = ROOT / "photos.json"
+MANIFEST_PATH = ROOT / "photos" / "photos.json"
 
 THUMB_WIDTH = 600
 THUMB_QUALITY = 80
@@ -212,12 +212,12 @@ def process_images(force: bool = False) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Optimize images from raw_exports/ into WebP thumbs & fulls and update photos.json."
+        description="Optimize images from _local/raw_exports/ into WebP thumbs & fulls and update photos/photos.json."
     )
     parser.add_argument(
         "--force",
         action="store_true",
-        help="Re-encode already processed images and refresh their dimensions in photos.json.",
+        help="Re-encode already processed images and refresh their dimensions in photos/photos.json.",
     )
     args = parser.parse_args()
     return process_images(force=args.force)

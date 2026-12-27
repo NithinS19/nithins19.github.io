@@ -1,8 +1,5 @@
-# Heavy master exports — never push to GitHub
-raw_exports/
-
-# Local owner documentation (kept out of the public GitHub Pages repo)
-OWNER_GUIDE.md
+# Local-only folder (heavy raw exports & owner guide — never push to GitHub)
+_local/
 
 # Python & OS artifacts
 __pycache__/

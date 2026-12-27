@@ -322,7 +322,7 @@
 
   async function init() {
     try {
-      const response = await fetch("photos.json", { cache: "no-cache" });
+      const response = await fetch("photos/photos.json", { cache: "no-cache" });
       if (!response.ok) return;
       const data = await response.json();
       if (!Array.isArray(data)) return;
