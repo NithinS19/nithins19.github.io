@@ -375,7 +375,7 @@ body {
   display: grid;
   place-items: center;
   padding: clamp(3.25rem, 6vh, 4.75rem) clamp(1rem, 6vw, 5.5rem);
-  touch-action: pan-y;
+  touch-action: none;
 }
 
 .lightbox-figure {
@@ -398,14 +398,24 @@ body {
   object-fit: contain;
   user-select: none;
   -webkit-user-drag: none;
+  cursor: zoom-in;
+  transform-origin: center center;
   opacity: 1;
-  transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0) scale(1);
   transition: opacity 180ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform, opacity;
 }
 
+.lightbox-img.is-zoomed {
+  cursor: grab;
+}
+
 .lightbox-img.is-dragging {
   transition: none;
+}
+
+.lightbox-img.is-zoomed.is-dragging {
+  cursor: grabbing;
 }
 
 .lightbox-img.is-switching {
@@ -471,7 +481,7 @@ body {
 /* Lightbox Controls */
 .lightbox-btn {
   position: absolute;
-  z-index: 2;
+  z-index: 5;
   width: 44px;
   height: 44px;
   display: grid;

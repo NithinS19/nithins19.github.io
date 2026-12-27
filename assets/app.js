@@ -80,10 +80,45 @@
   let currentIndex = -1;
   let lastTriggerEl = null;
 
+  const MIN_ZOOM = 1;
+  const MAX_ZOOM = 3.5;
+  const DOUBLE_TAP_ZOOM = 2.25;
+
+  let zoomScale = 1;
+  let panX = 0;
+  let panY = 0;
+
   let touchStartX = 0;
   let touchStartY = 0;
   let touchDeltaX = 0;
   let isSwiping = false;
+  let isTouchPanning = false;
+  let panStartX = 0;
+  let panStartY = 0;
+  let touchStartPanX = 0;
+  let touchStartPanY = 0;
+
+  let isPinching = false;
+  let pinchStartDist = 0;
+  let pinchStartScale = 1;
+  let pinchStartPanX = 0;
+  let pinchStartPanY = 0;
+  let pinchStartMidX = 0;
+  let pinchStartMidY = 0;
+
+  let lastTapTime = 0;
+  let lastTapX = 0;
+  let lastTapY = 0;
+  let lastTouchTime = 0;
+
+  let isMouseDragging = false;
+  let mouseDownOnImg = false;
+  let mouseMoved = false;
+  let mouseStartX = 0;
+  let mouseStartY = 0;
+  let mouseStartPanX = 0;
+  let mouseStartPanY = 0;
+  let suppressNextBackdropClick = false;
 
   function safeUrl(value) {
     if (typeof value !== "string") return "";
@@ -263,9 +298,91 @@
     });
   }
 
-  function resetSwipeTransform() {
-    lightboxImg.classList.remove("is-dragging");
-    lightboxImg.style.transform = "";
+  function isZoomed() {
+    return zoomScale > 1.01;
+  }
+
+  function clamp(value, min, max) {
+    return Math.min(max, Math.max(min, value));
+  }
+
+  function clampPan(nextX, nextY, scale) {
+    if (scale <= 1.01) return { x: 0, y: 0 };
+    const baseW = lightboxImg.offsetWidth || 0;
+    const baseH = lightboxImg.offsetHeight || 0;
+    const maxPanX = Math.max(0, (baseW * scale - window.innerWidth) / 2);
+    const maxPanY = Math.max(0, (baseH * scale - window.innerHeight) / 2);
+    return {
+      x: clamp(nextX, -maxPanX, maxPanX),
+      y: clamp(nextY, -maxPanY, maxPanY)
+    };
+  }
+
+  function applyZoomTransform(immediate = false) {
+    lightboxImg.classList.toggle("is-dragging", immediate);
+    lightboxImg.classList.toggle("is-zoomed", isZoomed());
+    if (zoomScale <= 1.01 && panX === 0 && panY === 0) {
+      lightboxImg.style.transform = "";
+    } else {
+      lightboxImg.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${zoomScale})`;
+    }
+  }
+
+  function getImageUnscaledCenter() {
+    const rect = lightboxImg.getBoundingClientRect();
+    return {
+      cx: rect.left + rect.width / 2 - panX,
+      cy: rect.top + rect.height / 2 - panY
+    };
+  }
+
+  function zoomTo(targetScale, focalX, focalY, immediate = false) {
+    const nextScale = clamp(targetScale, MIN_ZOOM, MAX_ZOOM);
+    if (nextScale <= 1.01) {
+      zoomScale = 1;
+      panX = 0;
+      panY = 0;
+      applyZoomTransform(immediate);
+      return;
+    }
+
+    const { cx, cy } = getImageUnscaledCenter();
+    const fx = Number.isFinite(focalX) ? focalX : cx;
+    const fy = Number.isFinite(focalY) ? focalY : cy;
+    const dx = fx - cx;
+    const dy = fy - cy;
+    const ratio = nextScale / zoomScale;
+
+    const clamped = clampPan(
+      dx - (dx - panX) * ratio,
+      dy - (dy - panY) * ratio,
+      nextScale
+    );
+
+    zoomScale = nextScale;
+    panX = clamped.x;
+    panY = clamped.y;
+    applyZoomTransform(immediate);
+  }
+
+  function resetZoom(immediate = false) {
+    zoomScale = 1;
+    panX = 0;
+    panY = 0;
+    isPinching = false;
+    isTouchPanning = false;
+    isMouseDragging = false;
+    mouseDownOnImg = false;
+    lightboxImg.classList.remove("is-zoomed");
+    if (immediate) {
+      lightboxImg.classList.add("is-dragging");
+      lightboxImg.style.transform = "";
+      void lightboxImg.offsetWidth;
+      lightboxImg.classList.remove("is-dragging");
+    } else {
+      lightboxImg.classList.remove("is-dragging");
+      lightboxImg.style.transform = "";
+    }
   }
 
   function showPhoto(index) {
@@ -277,7 +394,7 @@
     prevBtn.hidden = !multi;
     nextBtn.hidden = !multi;
 
-    resetSwipeTransform();
+    resetZoom(true);
     lightboxImg.classList.add("is-switching");
     lightboxImg.alt = nonEmpty(photo.alt);
 
@@ -315,13 +432,17 @@
 
   // Click outside image/controls/metadata closes the lightbox
   lightboxEl.addEventListener("click", (event) => {
+    if (suppressNextBackdropClick) {
+      suppressNextBackdropClick = false;
+      return;
+    }
     if (event.target === lightboxEl || event.target === lightboxSurface) {
       closeLightbox();
     }
   });
 
   lightboxEl.addEventListener("close", () => {
-    resetSwipeTransform();
+    resetZoom(true);
     lightboxImg.src = "";
     lightboxImg.alt = "";
     if (lastTriggerEl && typeof lastTriggerEl.focus === "function") {
@@ -329,7 +450,7 @@
     }
   });
 
-  // Keyboard navigation while lightbox is open (Escape is handled natively by <dialog>)
+  // Keyboard navigation and zoom shortcuts while lightbox is open
   window.addEventListener("keydown", (event) => {
     if (!lightboxEl.open) return;
     if (event.key === "ArrowRight" && photos.length > 1) {
@@ -338,18 +459,130 @@
     } else if (event.key === "ArrowLeft" && photos.length > 1) {
       event.preventDefault();
       showPhoto(currentIndex - 1);
+    } else if (event.key === "+" || event.key === "=") {
+      event.preventDefault();
+      zoomTo(zoomScale * 1.35);
+    } else if (event.key === "-") {
+      event.preventDefault();
+      zoomTo(zoomScale / 1.35);
+    } else if (event.key === "0") {
+      event.preventDefault();
+      resetZoom();
     }
   });
 
-  // Smooth touch swipe navigation on mobile (swipe left -> next, swipe right -> previous)
+  // Desktop mouse wheel / trackpad pinch zoom toward cursor
+  lightboxSurface.addEventListener(
+    "wheel",
+    (event) => {
+      if (!lightboxEl.open) return;
+      event.preventDefault();
+      const intensity = event.ctrlKey ? 0.012 : 0.0022;
+      const factor = Math.exp(-event.deltaY * intensity);
+      const target = zoomScale * factor;
+      zoomTo(target <= 1.03 ? 1 : target, event.clientX, event.clientY, true);
+    },
+    { passive: false }
+  );
+
+  // Desktop click-to-zoom and drag-to-pan
+  lightboxImg.addEventListener("mousedown", (event) => {
+    if (!lightboxEl.open || event.button !== 0) return;
+    if (Date.now() - lastTouchTime < 500) return;
+    event.preventDefault();
+    mouseDownOnImg = true;
+    mouseMoved = false;
+    mouseStartX = event.clientX;
+    mouseStartY = event.clientY;
+    mouseStartPanX = panX;
+    mouseStartPanY = panY;
+    if (isZoomed()) {
+      isMouseDragging = true;
+      lightboxImg.classList.add("is-dragging");
+    }
+  });
+
+  window.addEventListener("mousemove", (event) => {
+    if (!mouseDownOnImg || !lightboxEl.open) return;
+    const dx = event.clientX - mouseStartX;
+    const dy = event.clientY - mouseStartY;
+    if (Math.hypot(dx, dy) > 5) {
+      mouseMoved = true;
+    }
+    if (isMouseDragging) {
+      const clamped = clampPan(mouseStartPanX + dx, mouseStartPanY + dy, zoomScale);
+      panX = clamped.x;
+      panY = clamped.y;
+      applyZoomTransform(true);
+    }
+  });
+
+  window.addEventListener("mouseup", (event) => {
+    if (!mouseDownOnImg) return;
+    const wasMoved = mouseMoved;
+    const wasDragging = isMouseDragging;
+    mouseDownOnImg = false;
+    isMouseDragging = false;
+    lightboxImg.classList.remove("is-dragging");
+
+    if (wasMoved && wasDragging) {
+      suppressNextBackdropClick = true;
+      window.setTimeout(() => {
+        suppressNextBackdropClick = false;
+      }, 0);
+      return;
+    }
+
+    if (!wasMoved && event.target === lightboxImg) {
+      if (isZoomed()) {
+        resetZoom();
+      } else {
+        zoomTo(DOUBLE_TAP_ZOOM, event.clientX, event.clientY, false);
+      }
+    }
+  });
+
+  // Mobile pinch-to-zoom, double-tap zoom, pan when zoomed, and swipe when unzoomed
+  function touchDistance(t1, t2) {
+    return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+  }
+
   lightboxSurface.addEventListener(
     "touchstart",
     (event) => {
-      if (!lightboxEl.open || photos.length < 2 || event.touches.length !== 1) return;
-      touchStartX = event.touches[0].clientX;
-      touchStartY = event.touches[0].clientY;
-      touchDeltaX = 0;
-      isSwiping = false;
+      if (!lightboxEl.open) return;
+      lastTouchTime = Date.now();
+
+      if (event.touches.length === 2) {
+        isPinching = true;
+        isSwiping = false;
+        isTouchPanning = false;
+        const [t1, t2] = event.touches;
+        pinchStartDist = Math.max(1, touchDistance(t1, t2));
+        pinchStartScale = zoomScale;
+        pinchStartPanX = panX;
+        pinchStartPanY = panY;
+        pinchStartMidX = (t1.clientX + t2.clientX) / 2;
+        pinchStartMidY = (t1.clientY + t2.clientY) / 2;
+        lightboxImg.classList.add("is-dragging");
+        return;
+      }
+
+      if (event.touches.length === 1) {
+        const touch = event.touches[0];
+        touchStartX = touch.clientX;
+        touchStartY = touch.clientY;
+        touchDeltaX = 0;
+        isSwiping = false;
+        isTouchPanning = isZoomed();
+        panStartX = touch.clientX;
+        panStartY = touch.clientY;
+        touchStartPanX = panX;
+        touchStartPanY = panY;
+        if (isTouchPanning) {
+          lightboxImg.classList.add("is-dragging");
+        }
+      }
     },
     { passive: true }
   );
@@ -357,9 +590,51 @@
   lightboxSurface.addEventListener(
     "touchmove",
     (event) => {
-      if (!lightboxEl.open || photos.length < 2 || event.touches.length !== 1) return;
-      const dx = event.touches[0].clientX - touchStartX;
-      const dy = event.touches[0].clientY - touchStartY;
+      if (!lightboxEl.open) return;
+
+      if (isPinching && event.touches.length === 2) {
+        event.preventDefault();
+        const [t1, t2] = event.touches;
+        const dist = touchDistance(t1, t2);
+        const midX = (t1.clientX + t2.clientX) / 2;
+        const midY = (t1.clientY + t2.clientY) / 2;
+        const nextScale = clamp(pinchStartScale * (dist / pinchStartDist), MIN_ZOOM, MAX_ZOOM);
+
+        const { cx, cy } = getImageUnscaledCenter();
+        const dx0 = pinchStartMidX - cx;
+        const dy0 = pinchStartMidY - cy;
+        const ratio = nextScale / pinchStartScale;
+
+        const targetX = dx0 - (dx0 - pinchStartPanX) * ratio + (midX - pinchStartMidX);
+        const targetY = dy0 - (dy0 - pinchStartPanY) * ratio + (midY - pinchStartMidY);
+        const clamped = clampPan(targetX, targetY, nextScale);
+
+        zoomScale = nextScale;
+        panX = clamped.x;
+        panY = clamped.y;
+        applyZoomTransform(true);
+        return;
+      }
+
+      if (event.touches.length !== 1) return;
+      const touch = event.touches[0];
+      const dx = touch.clientX - touchStartX;
+      const dy = touch.clientY - touchStartY;
+
+      if (isTouchPanning) {
+        event.preventDefault();
+        const clamped = clampPan(
+          touchStartPanX + (touch.clientX - panStartX),
+          touchStartPanY + (touch.clientY - panStartY),
+          zoomScale
+        );
+        panX = clamped.x;
+        panY = clamped.y;
+        applyZoomTransform(true);
+        return;
+      }
+
+      if (photos.length < 2) return;
 
       if (!isSwiping && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) {
         isSwiping = true;
@@ -367,25 +642,77 @@
       }
 
       if (isSwiping) {
+        event.preventDefault();
         touchDeltaX = dx;
         lightboxImg.style.transform = `translate3d(${dx * 0.45}px, 0, 0)`;
       }
     },
-    { passive: true }
+    { passive: false }
   );
 
   lightboxSurface.addEventListener(
     "touchend",
-    () => {
-      if (!lightboxEl.open || photos.length < 2) return;
-      if (isSwiping && Math.abs(touchDeltaX) > 44) {
-        const direction = touchDeltaX < 0 ? 1 : -1;
-        showPhoto(currentIndex + direction);
-      } else {
-        resetSwipeTransform();
+    (event) => {
+      if (!lightboxEl.open) return;
+      lastTouchTime = Date.now();
+
+      if (isPinching) {
+        if (event.touches.length < 2) {
+          isPinching = false;
+          if (zoomScale <= 1.05) {
+            resetZoom();
+          } else {
+            applyZoomTransform(false);
+            if (event.touches.length === 1) {
+              isTouchPanning = true;
+              panStartX = event.touches[0].clientX;
+              panStartY = event.touches[0].clientY;
+              touchStartPanX = panX;
+              touchStartPanY = panY;
+            }
+          }
+        }
+        return;
       }
-      isSwiping = false;
-      touchDeltaX = 0;
+
+      if (isTouchPanning) {
+        isTouchPanning = false;
+        lightboxImg.classList.remove("is-dragging");
+      }
+
+      if (isSwiping) {
+        if (Math.abs(touchDeltaX) > 44 && photos.length > 1) {
+          const direction = touchDeltaX < 0 ? 1 : -1;
+          showPhoto(currentIndex + direction);
+        } else {
+          resetZoom();
+        }
+        isSwiping = false;
+        touchDeltaX = 0;
+        return;
+      }
+
+      // Double-tap on the image toggles zoom cleanly on touch devices
+      if (event.changedTouches.length === 1 && event.target === lightboxImg) {
+        const touch = event.changedTouches[0];
+        const moved = Math.hypot(touch.clientX - touchStartX, touch.clientY - touchStartY);
+        if (moved < 10) {
+          const now = Date.now();
+          const distFromLast = Math.hypot(touch.clientX - lastTapX, touch.clientY - lastTapY);
+          if (now - lastTapTime < 300 && distFromLast < 40) {
+            lastTapTime = 0;
+            if (isZoomed()) {
+              resetZoom();
+            } else {
+              zoomTo(DOUBLE_TAP_ZOOM, touch.clientX, touch.clientY, false);
+            }
+          } else {
+            lastTapTime = now;
+            lastTapX = touch.clientX;
+            lastTapY = touch.clientY;
+          }
+        }
+      }
     },
     { passive: true }
   );
@@ -393,12 +720,27 @@
   lightboxSurface.addEventListener(
     "touchcancel",
     () => {
-      resetSwipeTransform();
+      if (zoomScale <= 1.05) {
+        resetZoom();
+      } else {
+        applyZoomTransform(false);
+      }
+      isPinching = false;
+      isTouchPanning = false;
       isSwiping = false;
       touchDeltaX = 0;
     },
     { passive: true }
   );
+
+  window.addEventListener("resize", () => {
+    if (lightboxEl.open && isZoomed()) {
+      const clamped = clampPan(panX, panY, zoomScale);
+      panX = clamped.x;
+      panY = clamped.y;
+      applyZoomTransform(true);
+    }
+  });
 
   function injectStructuredData(items) {
     const schema = {
