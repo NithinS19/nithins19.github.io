@@ -34,7 +34,7 @@
       menuEl.classList.remove("is-open");
       closeTimer = window.setTimeout(() => {
         if (!isOpen()) menuEl.hidden = true;
-      }, 200);
+      }, 260);
       if (restoreFocus) {
         toggleBtn.focus({ preventScroll: true });
       }
