@@ -12,17 +12,9 @@
 
   let photos = [];
   let currentIndex = -1;
-  let currentCols = 0;
   let lastTriggerEl = null;
   let touchStartX = 0;
   let touchStartY = 0;
-
-  function getColumnCount() {
-    const width = window.innerWidth;
-    if (width < 640) return 1;
-    if (width < 1080) return 2;
-    return 3;
-  }
 
   function safeUrl(value) {
     if (typeof value !== "string") return "";
@@ -43,9 +35,28 @@
     return typeof value === "string" ? value.trim() : "";
   }
 
+  function getAspectRatio(photo) {
+    if (
+      Number.isFinite(photo.width) &&
+      Number.isFinite(photo.height) &&
+      photo.width > 0 &&
+      photo.height > 0
+    ) {
+      return photo.width / photo.height;
+    }
+    return 1.5;
+  }
+
   function buildPhotoCard(photo, index) {
+    const hasDimensions =
+      Number.isFinite(photo.width) &&
+      Number.isFinite(photo.height) &&
+      photo.width > 0 &&
+      photo.height > 0;
+
     const figure = document.createElement("figure");
     figure.className = "photo-card";
+    figure.style.flexGrow = String(getAspectRatio(photo));
 
     const button = document.createElement("button");
     button.type = "button";
@@ -60,12 +71,18 @@
     img.loading = "lazy";
     img.decoding = "async";
 
-    if (Number.isFinite(photo.width) && Number.isFinite(photo.height) && photo.width > 0 && photo.height > 0) {
+    if (hasDimensions) {
       img.width = photo.width;
       img.height = photo.height;
     }
 
-    const markLoaded = () => img.classList.add("is-loaded");
+    const markLoaded = () => {
+      if (!hasDimensions && img.naturalWidth > 0 && img.naturalHeight > 0) {
+        figure.style.flexGrow = String(img.naturalWidth / img.naturalHeight);
+      }
+      img.classList.add("is-loaded");
+    };
+
     if (img.complete && img.naturalWidth > 0) {
       markLoaded();
     } else {
@@ -81,43 +98,30 @@
   }
 
   function renderGallery() {
+    galleryEl.textContent = "";
     if (!photos.length) return;
 
-    const cols = Math.min(getColumnCount(), photos.length);
-    if (cols === currentCols && galleryEl.childElementCount > 0) return;
-    currentCols = cols;
+    const fragment = document.createDocumentFragment();
 
-    galleryEl.style.setProperty("--cols", String(cols));
-    galleryEl.textContent = "";
+    for (let i = 0; i < photos.length; i += 2) {
+      const row = document.createElement("div");
+      row.className = "gallery-row";
 
-    const columns = [];
-    const columnHeights = new Array(cols).fill(0);
+      row.appendChild(buildPhotoCard(photos[i], i));
 
-    for (let i = 0; i < cols; i += 1) {
-      const col = document.createElement("div");
-      col.className = "gallery-column";
-      columns.push(col);
-    }
-
-    photos.forEach((photo, index) => {
-      let targetCol = 0;
-      for (let c = 1; c < cols; c += 1) {
-        if (columnHeights[c] < columnHeights[targetCol]) {
-          targetCol = c;
-        }
+      if (i + 1 < photos.length) {
+        row.appendChild(buildPhotoCard(photos[i + 1], i + 1));
+      } else {
+        // Keep an odd trailing photo at the same compact row height as paired rows.
+        const spacer = document.createElement("div");
+        spacer.className = "gallery-spacer";
+        spacer.setAttribute("aria-hidden", "true");
+        row.appendChild(spacer);
       }
 
-      columns[targetCol].appendChild(buildPhotoCard(photo, index));
+      fragment.appendChild(row);
+    }
 
-      const ratio =
-        Number.isFinite(photo.width) && Number.isFinite(photo.height) && photo.width > 0
-          ? photo.height / photo.width
-          : 0.75;
-      columnHeights[targetCol] += ratio;
-    });
-
-    const fragment = document.createDocumentFragment();
-    columns.forEach((col) => fragment.appendChild(col));
     galleryEl.appendChild(fragment);
   }
 
@@ -126,10 +130,11 @@
 
     const title = nonEmpty(photo.title);
     const description = nonEmpty(photo.description);
+    const takenAt = nonEmpty(photo.taken_at);
     const youtube = safeUrl(photo.youtube);
     const link = safeUrl(photo.link);
 
-    if (!title && !description && !youtube && !link) {
+    if (!title && !description && !takenAt && !youtube && !link) {
       lightboxMeta.hidden = true;
       return;
     }
@@ -146,6 +151,14 @@
       p.className = "lightbox-description";
       p.textContent = description;
       lightboxMeta.appendChild(p);
+    }
+
+    if (takenAt) {
+      const time = document.createElement("time");
+      time.className = "lightbox-date";
+      time.dateTime = takenAt;
+      time.textContent = takenAt;
+      lightboxMeta.appendChild(time);
     }
 
     if (youtube || link) {
@@ -285,12 +298,6 @@
     { passive: true }
   );
 
-  let resizeFrame = 0;
-  window.addEventListener("resize", () => {
-    if (resizeFrame) cancelAnimationFrame(resizeFrame);
-    resizeFrame = requestAnimationFrame(renderGallery);
-  });
-
   function injectStructuredData(items) {
     const schema = {
       "@context": "https://schema.org",
@@ -310,6 +317,8 @@
         };
         const title = nonEmpty(photo.title);
         if (title) entry.name = title;
+        const takenAt = nonEmpty(photo.taken_at);
+        if (takenAt) entry.dateCreated = takenAt;
         return entry;
       })
     };

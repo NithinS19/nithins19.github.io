@@ -1,29 +1,19 @@
 :root {
-  color-scheme: light dark;
+  --bg: #ffffff;
+  --surface: #f2f2f2;
+  --text: #111111;
+  --focus: #111111;
 
-  --bg: #fafafa;
-  --surface: #f0f0ee;
-  --text: #141414;
-  --muted: #6e6e6e;
-  --border: rgba(20, 20, 20, 0.08);
-  --focus: #141414;
+  --header-bg: #000000;
+  --header-text: #ffffff;
+  --header-muted: rgba(255, 255, 255, 0.58);
+  --header-active: rgba(255, 255, 255, 0.92);
 
-  --page-x: clamp(1.25rem, 5vw, 4.5rem);
-  --gap: clamp(1.25rem, 2.4vw, 2.25rem);
-  --max-width: 1600px;
+  --max-width: 1000px;
+  --page-x: clamp(1.25rem, 4vw, 2.5rem);
+  --gap: 1.25rem;
   --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0c0c0c;
-    --surface: #161616;
-    --text: #f2f2f2;
-    --muted: #9a9a9a;
-    --border: rgba(242, 242, 242, 0.1);
-    --focus: #f2f2f2;
-  }
 }
 
 *,
@@ -47,11 +37,17 @@ body {
   color: var(--text);
 }
 
-/* Header */
+/* Full-width Black Header */
 .site-header {
-  max-width: var(--max-width);
+  width: 100%;
+  background: var(--header-bg);
+  color: var(--header-text);
+}
+
+.site-header-inner {
+  max-width: calc(var(--max-width) + var(--page-x) * 2);
   margin: 0 auto;
-  padding: clamp(2rem, 4.5vw, 3.75rem) var(--page-x) clamp(1.5rem, 3.5vw, 3rem);
+  padding: 1.15rem var(--page-x);
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -59,9 +55,9 @@ body {
 }
 
 .site-title {
-  color: var(--text);
+  color: var(--header-text);
   text-decoration: none;
-  font-size: clamp(1.05rem, 1.3vw, 1.2rem);
+  font-size: 1.05rem;
   font-weight: 500;
   letter-spacing: 0.04em;
   line-height: 1;
@@ -69,7 +65,7 @@ body {
 
 .site-title:focus-visible,
 .site-nav a:focus-visible {
-  outline: 1.5px solid var(--focus);
+  outline: 1.5px solid var(--header-text);
   outline-offset: 4px;
   border-radius: 2px;
 }
@@ -85,41 +81,51 @@ body {
 }
 
 .site-nav a {
-  color: var(--muted);
+  color: var(--header-muted);
   text-decoration: none;
-  font-size: 0.9rem;
-  letter-spacing: 0.02em;
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  line-height: 1;
   transition: color 180ms ease;
 }
 
 .site-nav a:hover,
 .site-nav a[aria-current="page"] {
-  color: var(--text);
+  color: var(--header-active);
 }
 
-/* Main Gallery */
+/* Centered White Gallery Canvas */
 .site-main {
-  max-width: var(--max-width);
+  max-width: calc(var(--max-width) + var(--page-x) * 2);
   margin: 0 auto;
-  padding: 0 var(--page-x) clamp(4rem, 8vw, 7rem);
+  padding: clamp(2.5rem, 5vw, 4rem) var(--page-x) clamp(4rem, 7vw, 6.5rem);
 }
 
 .gallery {
-  display: grid;
-  grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
-  gap: var(--gap);
-  align-items: start;
-}
-
-.gallery-column {
   display: flex;
   flex-direction: column;
   gap: var(--gap);
-  min-width: 0;
+}
+
+/* Justified 2-per-row desktop layout */
+.gallery-row {
+  display: flex;
+  align-items: stretch;
+  gap: var(--gap);
 }
 
 .photo-card {
   margin: 0;
+  min-width: 0;
+  flex: 1 1 0%;
+}
+
+.gallery-spacer {
+  min-width: 0;
+  flex: 1.5 1 0%;
+  pointer-events: none;
+  visibility: hidden;
 }
 
 .photo-trigger {
@@ -154,6 +160,26 @@ body {
 .photo-trigger:hover .photo-thumb.is-loaded {
   opacity: 0.94;
   transform: scale(1.012);
+}
+
+/* Mobile single-column layout (< 700px) */
+@media (max-width: 699px) {
+  :root {
+    --gap: 1rem;
+  }
+
+  .gallery-row {
+    flex-direction: column;
+  }
+
+  .photo-card {
+    flex: none !important;
+    width: 100%;
+  }
+
+  .gallery-spacer {
+    display: none;
+  }
 }
 
 /* Native Lightbox Dialog */
@@ -269,6 +295,14 @@ body {
   color: rgba(255, 255, 255, 0.68);
 }
 
+.lightbox-date {
+  display: block;
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.44);
+}
+
 .lightbox-links {
   display: flex;
   flex-wrap: wrap;
@@ -345,7 +379,7 @@ body {
   transform: translateY(-50%);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 699px) {
   .lightbox-surface {
     padding: 3.5rem 0.75rem 2.5rem;
   }
