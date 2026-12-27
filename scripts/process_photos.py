@@ -350,12 +350,14 @@ def process_images(force: bool = False, files: list[str] | None = None) -> int:
     THUMBS_DIR.mkdir(parents=True, exist_ok=True)
     FULL_DIR.mkdir(parents=True, exist_ok=True)
 
+    manifest = load_manifest()
+
     source_files = resolve_sources(files)
     if not source_files:
-        print(f"No supported images found in {RAW_DIR.relative_to(ROOT)}/.")
+        save_sitemap(manifest)
+        print(f"No supported images found in {RAW_DIR.relative_to(ROOT)}/. Synced sitemap.xml.")
         return 0
 
-    manifest = load_manifest()
     by_full_path = {
         entry.get("full"): entry
         for entry in manifest
@@ -437,10 +439,9 @@ def process_images(force: bool = False, files: list[str] | None = None) -> int:
     if added or updated or not MANIFEST_PATH.exists():
         save_manifest(manifest)
 
-    if added or updated or not SITEMAP_PATH.exists():
-        save_sitemap(manifest)
+    save_sitemap(manifest)
 
-    print(f"Done. Added: {added}, Updated: {updated}, Skipped: {skipped}.")
+    print(f"Done. Added: {added}, Updated: {updated}, Skipped: {skipped}. Synced sitemap.xml.")
     return 0
 
 
