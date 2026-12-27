@@ -1,8 +1,74 @@
 (() => {
   "use strict";
 
+  /* Header Hamburger Dropdown Menu (runs on all pages) */
+  function initMenu() {
+    const toggleBtn = document.querySelector(".menu-toggle");
+    const menuEl = document.getElementById("site-menu");
+    const wrapEl = document.querySelector(".site-menu-wrap");
+    if (!toggleBtn || !menuEl || !wrapEl) return;
+
+    let closeTimer = 0;
+
+    function isOpen() {
+      return toggleBtn.getAttribute("aria-expanded") === "true";
+    }
+
+    function openMenu() {
+      if (closeTimer) {
+        clearTimeout(closeTimer);
+        closeTimer = 0;
+      }
+      menuEl.hidden = false;
+      toggleBtn.setAttribute("aria-expanded", "true");
+      toggleBtn.setAttribute("aria-label", "Close navigation menu");
+      requestAnimationFrame(() => {
+        menuEl.classList.add("is-open");
+      });
+    }
+
+    function closeMenu(restoreFocus = false) {
+      if (!isOpen()) return;
+      toggleBtn.setAttribute("aria-expanded", "false");
+      toggleBtn.setAttribute("aria-label", "Open navigation menu");
+      menuEl.classList.remove("is-open");
+      closeTimer = window.setTimeout(() => {
+        if (!isOpen()) menuEl.hidden = true;
+      }, 200);
+      if (restoreFocus) {
+        toggleBtn.focus({ preventScroll: true });
+      }
+    }
+
+    toggleBtn.addEventListener("click", () => {
+      if (isOpen()) {
+        closeMenu();
+      } else {
+        openMenu();
+      }
+    });
+
+    document.addEventListener("click", (event) => {
+      if (isOpen() && !wrapEl.contains(event.target)) {
+        closeMenu();
+      }
+    });
+
+    window.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && isOpen()) {
+        event.preventDefault();
+        closeMenu(true);
+      }
+    });
+  }
+
+  initMenu();
+
+  /* Gallery & Lightbox (only runs on index.html) */
   const galleryEl = document.getElementById("gallery");
   const lightboxEl = document.getElementById("lightbox");
+  if (!galleryEl || !lightboxEl) return;
+
   const lightboxSurface = lightboxEl.querySelector(".lightbox-surface");
   const lightboxImg = document.getElementById("lightbox-img");
   const lightboxMeta = document.getElementById("lightbox-meta");
@@ -13,8 +79,11 @@
   let photos = [];
   let currentIndex = -1;
   let lastTriggerEl = null;
+
   let touchStartX = 0;
   let touchStartY = 0;
+  let touchDeltaX = 0;
+  let isSwiping = false;
 
   function safeUrl(value) {
     if (typeof value !== "string") return "";
@@ -194,6 +263,11 @@
     });
   }
 
+  function resetSwipeTransform() {
+    lightboxImg.classList.remove("is-dragging");
+    lightboxImg.style.transform = "";
+  }
+
   function showPhoto(index) {
     if (!photos.length) return;
     currentIndex = (index + photos.length) % photos.length;
@@ -203,6 +277,7 @@
     prevBtn.hidden = !multi;
     nextBtn.hidden = !multi;
 
+    resetSwipeTransform();
     lightboxImg.classList.add("is-switching");
     lightboxImg.alt = nonEmpty(photo.alt);
 
@@ -246,6 +321,7 @@
   });
 
   lightboxEl.addEventListener("close", () => {
+    resetSwipeTransform();
     lightboxImg.src = "";
     lightboxImg.alt = "";
     if (lastTriggerEl && typeof lastTriggerEl.focus === "function") {
@@ -256,35 +332,70 @@
   // Keyboard navigation while lightbox is open (Escape is handled natively by <dialog>)
   window.addEventListener("keydown", (event) => {
     if (!lightboxEl.open) return;
-    if (event.key === "ArrowRight") {
+    if (event.key === "ArrowRight" && photos.length > 1) {
       event.preventDefault();
       showPhoto(currentIndex + 1);
-    } else if (event.key === "ArrowLeft") {
+    } else if (event.key === "ArrowLeft" && photos.length > 1) {
       event.preventDefault();
       showPhoto(currentIndex - 1);
     }
   });
 
-  // Basic horizontal swipe support on touch devices
+  // Smooth touch swipe navigation on mobile (swipe left -> next, swipe right -> previous)
   lightboxSurface.addEventListener(
     "touchstart",
     (event) => {
-      if (event.touches.length !== 1) return;
+      if (!lightboxEl.open || photos.length < 2 || event.touches.length !== 1) return;
       touchStartX = event.touches[0].clientX;
       touchStartY = event.touches[0].clientY;
+      touchDeltaX = 0;
+      isSwiping = false;
+    },
+    { passive: true }
+  );
+
+  lightboxSurface.addEventListener(
+    "touchmove",
+    (event) => {
+      if (!lightboxEl.open || photos.length < 2 || event.touches.length !== 1) return;
+      const dx = event.touches[0].clientX - touchStartX;
+      const dy = event.touches[0].clientY - touchStartY;
+
+      if (!isSwiping && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        isSwiping = true;
+        lightboxImg.classList.add("is-dragging");
+      }
+
+      if (isSwiping) {
+        touchDeltaX = dx;
+        lightboxImg.style.transform = `translate3d(${dx * 0.45}px, 0, 0)`;
+      }
     },
     { passive: true }
   );
 
   lightboxSurface.addEventListener(
     "touchend",
-    (event) => {
-      if (!lightboxEl.open || event.changedTouches.length !== 1) return;
-      const dx = event.changedTouches[0].clientX - touchStartX;
-      const dy = event.changedTouches[0].clientY - touchStartY;
-      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-        showPhoto(dx < 0 ? currentIndex + 1 : currentIndex - 1);
+    () => {
+      if (!lightboxEl.open || photos.length < 2) return;
+      if (isSwiping && Math.abs(touchDeltaX) > 44) {
+        const direction = touchDeltaX < 0 ? 1 : -1;
+        showPhoto(currentIndex + direction);
+      } else {
+        resetSwipeTransform();
       }
+      isSwiping = false;
+      touchDeltaX = 0;
+    },
+    { passive: true }
+  );
+
+  lightboxSurface.addEventListener(
+    "touchcancel",
+    () => {
+      resetSwipeTransform();
+      isSwiping = false;
+      touchDeltaX = 0;
     },
     { passive: true }
   );

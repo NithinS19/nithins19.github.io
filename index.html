@@ -32,19 +32,26 @@
 <body>
   <header class="site-header">
     <div class="site-header-inner">
-      <div class="site-header-left">
-        <a class="site-title" href="./">Nithin</a>
-        <nav class="site-nav" aria-label="Primary">
-          <a href="./" aria-current="page">Home</a>
-          <!-- Add future tabs here, e.g.:
-          <a href="videos.html">Videos</a>
-          <a href="blog.html">Blog</a>
-          -->
+      <a class="site-title" href="./">Nithin</a>
+      <div class="site-menu-wrap">
+        <button
+          type="button"
+          class="menu-toggle"
+          aria-label="Open navigation menu"
+          aria-expanded="false"
+          aria-controls="site-menu"
+        >
+          <span class="menu-bars" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+          </span>
+        </button>
+        <nav id="site-menu" class="site-menu" aria-label="Primary" hidden>
+          <a href="about.html">About</a>
+          <a href="contact.html">Contact</a>
         </nav>
       </div>
-      <!-- Optional right-side header area for future features:
-      <div class="site-header-right"></div>
-      -->
     </div>
   </header>
 
