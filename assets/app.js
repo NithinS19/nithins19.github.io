@@ -130,11 +130,10 @@
 
     const title = nonEmpty(photo.title);
     const description = nonEmpty(photo.description);
-    const takenAt = nonEmpty(photo.taken_at);
     const youtube = safeUrl(photo.youtube);
     const link = safeUrl(photo.link);
 
-    if (!title && !description && !takenAt && !youtube && !link) {
+    if (!title && !description && !youtube && !link) {
       lightboxMeta.hidden = true;
       return;
     }
@@ -151,14 +150,6 @@
       p.className = "lightbox-description";
       p.textContent = description;
       lightboxMeta.appendChild(p);
-    }
-
-    if (takenAt) {
-      const time = document.createElement("time");
-      time.className = "lightbox-date";
-      time.dateTime = takenAt;
-      time.textContent = takenAt;
-      lightboxMeta.appendChild(time);
     }
 
     if (youtube || link) {

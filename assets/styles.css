@@ -12,7 +12,7 @@
   --max-width: 1000px;
   --page-x: clamp(1.25rem, 4vw, 2.5rem);
   --gap: 1.25rem;
-  --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto,
+  --font-sans: "Ubuntu", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -54,12 +54,18 @@ body {
   gap: 2rem;
 }
 
+.site-header-left {
+  display: flex;
+  align-items: baseline;
+  gap: 1.6rem;
+}
+
 .site-title {
   color: var(--header-text);
   text-decoration: none;
-  font-size: 1.05rem;
+  font-size: 1.45rem;
   font-weight: 500;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   line-height: 1;
 }
 
@@ -293,14 +299,6 @@ body {
   font-size: 0.85rem;
   line-height: 1.5;
   color: rgba(255, 255, 255, 0.68);
-}
-
-.lightbox-date {
-  display: block;
-  font-size: 0.74rem;
-  letter-spacing: 0.08em;
-  font-variant-numeric: tabular-nums;
-  color: rgba(255, 255, 255, 0.44);
 }
 
 .lightbox-links {
