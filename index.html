@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nithin — Photography</title>
+  <meta name="description" content="Photography portfolio by Nithin.">
+  <meta name="author" content="Nithin">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0c0c0c" media="(prefers-color-scheme: dark)">
+
+  <link rel="canonical" href="https://nithins19.github.io/">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Nithin">
+  <meta property="og:title" content="Nithin — Photography">
+  <meta property="og:description" content="Photography portfolio by Nithin.">
+  <meta property="og:url" content="https://nithins19.github.io/">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Nithin — Photography">
+  <meta name="twitter:description" content="Photography portfolio by Nithin.">
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="site-title" href="./">Nithin</a>
+    <nav class="site-nav" aria-label="Primary">
+      <!-- Add future tabs here, e.g.:
+      <a href="./" aria-current="page">Photos</a>
+      <a href="videos.html">Videos</a>
+      <a href="blog.html">Blog</a>
+      -->
+    </nav>
+  </header>
+
+  <main class="site-main">
+    <section id="gallery" class="gallery" aria-label="Photography gallery"></section>
+  </main>
+
+  <dialog id="lightbox" class="lightbox" aria-label="Image viewer">
+    <div class="lightbox-surface">
+      <button type="button" class="lightbox-btn lightbox-close" aria-label="Close viewer">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+          <path d="M18 6L6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </button>
+
+      <button type="button" class="lightbox-btn lightbox-prev" aria-label="Previous photo">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+          <path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+
+      <figure class="lightbox-figure">
+        <img id="lightbox-img" class="lightbox-img" src="" alt="" decoding="async">
+        <figcaption id="lightbox-meta" class="lightbox-meta" hidden></figcaption>
+      </figure>
+
+      <button type="button" class="lightbox-btn lightbox-next" aria-label="Next photo">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+          <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+  </dialog>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

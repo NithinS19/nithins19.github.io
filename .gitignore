@@ -1,0 +1,14 @@
+# Heavy master exports — never push to GitHub
+raw_exports/
+
+# Local owner documentation (kept out of the public GitHub Pages repo)
+OWNER_GUIDE.md
+
+# Python & OS artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store
+Thumbs.db
+desktop.ini
