@@ -38,6 +38,11 @@
     <section id="gallery" class="gallery" aria-label="Photography gallery"></section>
   </main>
 
+  <footer class="site-footer">
+    <p>&copy; <span id="year"></span> Nithin</p>
+  </footer>
+  <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
+
   <dialog id="lightbox" class="lightbox" aria-label="Image viewer">
     <div class="lightbox-surface">
       <button type="button" class="lightbox-btn lightbox-close" aria-label="Close viewer">

@@ -82,6 +82,25 @@
     return typeof value === "string" ? value.trim() : "";
   }
 
+  function humanizeFilename(path) {
+    if (typeof path !== "string") return "";
+    const clean = path.split(/[?#]/)[0];
+    const file = clean.split("/").pop() || "";
+    const stem = file.replace(/\.[^.]+$/, "");
+    const words = stem.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+    if (!words) return "";
+    return words.charAt(0).toUpperCase() + words.slice(1);
+  }
+
+  function getPhotoAlt(photo) {
+    return (
+      nonEmpty(photo.alt) ||
+      nonEmpty(photo.title) ||
+      humanizeFilename(photo.full || photo.thumb) ||
+      "Photograph by Nithin"
+    );
+  }
+
   function getAspectRatio(photo) {
     if (
       Number.isFinite(photo.width) &&
@@ -105,16 +124,18 @@
     figure.className = "photo-card";
     figure.style.flexGrow = String(getAspectRatio(photo));
 
+    const altText = getPhotoAlt(photo);
+
     const button = document.createElement("button");
     button.type = "button";
     button.className = "photo-trigger";
     button.dataset.index = String(index);
-    button.setAttribute("aria-label", photo.alt ? `View ${photo.alt}` : "View photo");
+    button.setAttribute("aria-label", `View ${altText}`);
 
     const img = document.createElement("img");
     img.className = "photo-thumb";
     img.src = photo.thumb;
-    img.alt = nonEmpty(photo.alt);
+    img.alt = altText;
     img.loading = "lazy";
     img.decoding = "async";
 
@@ -446,7 +467,7 @@
 
     resetZoom(true);
     lightboxImg.classList.add("is-switching");
-    lightboxImg.alt = nonEmpty(photo.alt);
+    lightboxImg.alt = getPhotoAlt(photo);
 
     const onReady = () => lightboxImg.classList.remove("is-switching");
     lightboxImg.addEventListener("load", onReady, { once: true });
@@ -826,7 +847,7 @@
           "@type": "ImageObject",
           contentUrl: new URL(photo.full || photo.thumb, "https://nithins19.github.io/").href,
           thumbnailUrl: new URL(photo.thumb, "https://nithins19.github.io/").href,
-          description: nonEmpty(photo.alt) || nonEmpty(photo.title) || "Photograph by Nithin"
+          description: getPhotoAlt(photo)
         };
         const title = nonEmpty(photo.title);
         if (title) entry.name = title;

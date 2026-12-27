@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://nithins19.github.io/</loc>
+    <image:image>
+      <image:loc>https://nithins19.github.io/photos/full/dinant-charles-de-gaulle-bridge.webp</image:loc>
+      <image:title>Dinant Charles de Gaulle Bridge</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://nithins19.github.io/photos/full/dinant-collegiate-church-of-our-lady.webp</image:loc>
+      <image:title>Dinant Collegiate Church of Our Lady</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://nithins19.github.io/about.html</loc>
+  </url>
+  <url>
+    <loc>https://nithins19.github.io/contact.html</loc>
+  </url>
+</urlset>

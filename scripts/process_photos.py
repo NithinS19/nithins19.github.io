@@ -16,6 +16,8 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
+from xml.sax.saxutils import escape as xml_escape
 
 from PIL import Image, ImageOps
 
@@ -32,6 +34,9 @@ RAW_DIR = ROOT / "_local" / "raw_exports"
 THUMBS_DIR = ROOT / "photos" / "thumbs"
 FULL_DIR = ROOT / "photos" / "full"
 MANIFEST_PATH = ROOT / "photos" / "photos.json"
+SITEMAP_PATH = ROOT / "sitemap.xml"
+SITE_URL = "https://nithins19.github.io"
+STATIC_PAGES = ("about.html", "contact.html")
 
 THUMB_WIDTH = 1200
 THUMB_QUALITY = 84
@@ -271,6 +276,46 @@ def save_manifest(entries: list[dict[str, Any]]) -> None:
         fh.write("\n")
 
 
+def save_sitemap(entries: list[dict[str, Any]]) -> None:
+    lines = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"',
+        '        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
+        "  <url>",
+        f"    <loc>{SITE_URL}/</loc>",
+    ]
+
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        rel_path = (entry.get("full") or entry.get("thumb") or "").strip()
+        if not rel_path:
+            continue
+        if rel_path.startswith(("http://", "https://")):
+            img_url = rel_path
+        else:
+            img_url = f"{SITE_URL}/{quote(rel_path.lstrip('/'), safe='/')}"
+        label = (entry.get("alt") or entry.get("title") or humanize_alt(Path(rel_path).stem)).strip()
+        lines.append("    <image:image>")
+        lines.append(f"      <image:loc>{xml_escape(img_url)}</image:loc>")
+        if label:
+            lines.append(f"      <image:title>{xml_escape(label)}</image:title>")
+        lines.append("    </image:image>")
+
+    lines.append("  </url>")
+
+    for page in STATIC_PAGES:
+        if (ROOT / page).exists():
+            lines.append("  <url>")
+            lines.append(f"    <loc>{SITE_URL}/{page}</loc>")
+            lines.append("  </url>")
+
+    lines.append("</urlset>")
+
+    with SITEMAP_PATH.open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write("\n".join(lines) + "\n")
+
+
 def now_utc_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -391,6 +436,9 @@ def process_images(force: bool = False, files: list[str] | None = None) -> int:
 
     if added or updated or not MANIFEST_PATH.exists():
         save_manifest(manifest)
+
+    if added or updated or not SITEMAP_PATH.exists():
+        save_sitemap(manifest)
 
     print(f"Done. Added: {added}, Updated: {updated}, Skipped: {skipped}.")
     return 0
