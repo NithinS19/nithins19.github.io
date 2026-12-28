@@ -3,10 +3,10 @@
 
   const SITE_TITLE = "Nithin";
   const NAV_LINKS = [
+    { label: "Videos", href: "videos.html" },
     { label: "About", href: "about.html" },
     { label: "Contact", href: "contact.html" }
     // Add future pages here (automatically updates across the entire site):
-    // { label: "Videos", href: "videos.html" },
     // { label: "Blog", href: "blog.html" }
   ];
 

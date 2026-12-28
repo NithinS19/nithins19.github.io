@@ -244,6 +244,107 @@ site-header {
   border-radius: 3px;
 }
 
+/* Videos Page */
+.video-list {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(2rem, 4vw, 3.25rem);
+}
+
+.video-card {
+  margin: 0;
+}
+
+.video-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #0a0a0a;
+  overflow: hidden;
+}
+
+.video-facade {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: #0a0a0a;
+  cursor: pointer;
+}
+
+.video-facade:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.video-thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1);
+  transition: opacity 420ms ease, transform 520ms var(--ease);
+}
+
+.video-thumb.is-loaded {
+  opacity: 1;
+}
+
+.video-facade:hover .video-thumb.is-loaded {
+  opacity: 0.9;
+  transform: scale(1.012);
+}
+
+.video-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.62);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  padding-left: 3px;
+  transition: background-color 180ms ease, transform 200ms var(--ease);
+}
+
+.video-facade:hover .video-play {
+  background: rgba(0, 0, 0, 0.85);
+  transform: translate(-50%, -50%) scale(1.06);
+}
+
+.video-embed {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.video-meta {
+  margin-top: 0.85rem;
+}
+
+.video-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--text);
+}
+
+.video-description {
+  margin: 0.35rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
 /* Gallery Layout */
 .gallery {
   display: flex;
@@ -568,11 +669,14 @@ site-header {
   .menu-bars span,
   .site-menu,
   .site-menu a,
-  .social-link {
+  .social-link,
+  .video-thumb,
+  .video-play {
     transition: none;
   }
 
-  .photo-trigger:hover .photo-thumb.is-loaded {
+  .photo-trigger:hover .photo-thumb.is-loaded,
+  .video-facade:hover .video-thumb.is-loaded {
     transform: none;
   }
 }

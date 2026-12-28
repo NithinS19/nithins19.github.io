@@ -16,7 +16,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import parse_qs, quote, urlparse
 from xml.sax.saxutils import escape as xml_escape
 
 from PIL import Image, ImageOps
@@ -34,9 +34,10 @@ RAW_DIR = ROOT / "_local" / "raw_exports"
 THUMBS_DIR = ROOT / "photos" / "thumbs"
 FULL_DIR = ROOT / "photos" / "full"
 MANIFEST_PATH = ROOT / "photos" / "photos.json"
+VIDEOS_MANIFEST_PATH = ROOT / "videos" / "videos.json"
 SITEMAP_PATH = ROOT / "sitemap.xml"
 SITE_URL = "https://nithins19.github.io"
-STATIC_PAGES = ("about.html", "contact.html")
+STATIC_PAGES = ("videos.html", "about.html", "contact.html")
 
 THUMB_WIDTH = 1200
 THUMB_QUALITY = 84
@@ -276,14 +277,77 @@ def save_manifest(entries: list[dict[str, Any]]) -> None:
         fh.write("\n")
 
 
+def extract_youtube_id(raw_value: Any) -> str:
+    if not isinstance(raw_value, str):
+        return ""
+    raw = raw_value.strip()
+    if not raw:
+        return ""
+    if re.fullmatch(r"[a-zA-Z0-9_-]{11}", raw):
+        return raw
+    try:
+        parsed = urlparse(raw)
+        host = parsed.netloc.lower().removeprefix("www.")
+        if host == "youtu.be":
+            candidate = parsed.path.lstrip("/").split("/")[0]
+            return candidate if re.fullmatch(r"[a-zA-Z0-9_-]{11}", candidate) else ""
+        if host in ("youtube.com", "m.youtube.com", "youtube-nocookie.com"):
+            v_vals = parse_qs(parsed.query).get("v")
+            if v_vals and re.fullmatch(r"[a-zA-Z0-9_-]{11}", v_vals[0]):
+                return v_vals[0]
+            parts = parsed.path.lstrip("/").split("/")
+            if len(parts) >= 2 and parts[0] in ("embed", "shorts"):
+                if re.fullmatch(r"[a-zA-Z0-9_-]{11}", parts[1]):
+                    return parts[1]
+    except Exception:
+        return ""
+    return ""
+
+
+def load_videos() -> list[dict[str, Any]]:
+    if not VIDEOS_MANIFEST_PATH.exists():
+        return []
+    try:
+        with VIDEOS_MANIFEST_PATH.open("r", encoding="utf-8") as fh:
+            data = json.load(fh)
+    except Exception:
+        return []
+    return data if isinstance(data, list) else []
+
+
 def save_sitemap(entries: list[dict[str, Any]]) -> None:
+    videos = load_videos()
+    video_items: list[tuple[str, str, str]] = []
+    for item in videos:
+        if not isinstance(item, dict):
+            continue
+        vid = extract_youtube_id(item.get("id") or item.get("url"))
+        if not vid:
+            continue
+        v_title = (item.get("title") or item.get("alt") or "Video by Nithin").strip()
+        v_desc = (item.get("description") or item.get("alt") or v_title).strip()
+        video_items.append((vid, v_title, v_desc))
+
+    urlset_attrs = [
+        'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"',
+        'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"',
+    ]
+    if video_items:
+        urlset_attrs.append('xmlns:video="http://www.google.com/schemas/sitemap-video/1.1"')
+
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"',
-        '        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
-        "  <url>",
-        f"    <loc>{SITE_URL}/</loc>",
+        f"<urlset {urlset_attrs[0]}",
     ]
+    for attr in urlset_attrs[1:-1]:
+        lines.append(f"        {attr}")
+    lines.append(f"        {urlset_attrs[-1]}>")
+    lines.extend(
+        [
+            "  <url>",
+            f"    <loc>{SITE_URL}/</loc>",
+        ]
+    )
 
     for entry in entries:
         if not isinstance(entry, dict):
@@ -305,10 +369,21 @@ def save_sitemap(entries: list[dict[str, Any]]) -> None:
     lines.append("  </url>")
 
     for page in STATIC_PAGES:
-        if (ROOT / page).exists():
-            lines.append("  <url>")
-            lines.append(f"    <loc>{SITE_URL}/{page}</loc>")
-            lines.append("  </url>")
+        if not (ROOT / page).exists():
+            continue
+        lines.append("  <url>")
+        lines.append(f"    <loc>{SITE_URL}/{page}</loc>")
+        if page == "videos.html" and video_items:
+            for vid, v_title, v_desc in video_items:
+                thumb_url = f"https://i.ytimg.com/vi/{vid}/maxresdefault.jpg"
+                player_url = f"https://www.youtube.com/embed/{vid}"
+                lines.append("    <video:video>")
+                lines.append(f"      <video:thumbnail_loc>{xml_escape(thumb_url)}</video:thumbnail_loc>")
+                lines.append(f"      <video:title>{xml_escape(v_title)}</video:title>")
+                lines.append(f"      <video:description>{xml_escape(v_desc)}</video:description>")
+                lines.append(f"      <video:player_loc>{xml_escape(player_url)}</video:player_loc>")
+                lines.append("    </video:video>")
+        lines.append("  </url>")
 
     lines.append("</urlset>")
 

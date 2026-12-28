@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
+        xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
   <url>
     <loc>https://nithins19.github.io/</loc>
     <image:image>
       <image:loc>https://nithins19.github.io/photos/full/villiers-abbe-villers-la-ville-wallon-belgium.webp</image:loc>
-      <image:title>Villiers Abbe Villers la Ville Wallon Belgium</image:title>
+      <image:title>Villers Abbe, Villers la Ville, Walloon, Belgium</image:title>
     </image:image>
     <image:image>
       <image:loc>https://nithins19.github.io/photos/full/dinant-charles-de-gaulle-bridge.webp</image:loc>
@@ -15,6 +16,15 @@
       <image:loc>https://nithins19.github.io/photos/full/dinant-collegiate-church-of-our-lady.webp</image:loc>
       <image:title>Black and white view of Collegiate Church of Our Lady, Citadel on the cliff, and riverside houses on the Meuse in Dinant, Belgium</image:title>
     </image:image>
+  </url>
+  <url>
+    <loc>https://nithins19.github.io/videos.html</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/BueeKkCuJVk/maxresdefault.jpg</video:thumbnail_loc>
+      <video:title>4K film of the historic Cistercian ruins at Villers Abbey in Villers-la-Ville, Belgium</video:title>
+      <video:description>4K film of the historic Cistercian ruins at Villers Abbey in Villers-la-Ville, Belgium</video:description>
+      <video:player_loc>https://www.youtube.com/embed/BueeKkCuJVk</video:player_loc>
+    </video:video>
   </url>
   <url>
     <loc>https://nithins19.github.io/about.html</loc>
