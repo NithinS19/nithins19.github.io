@@ -217,8 +217,33 @@ site-header {
   color: var(--muted);
 }
 
+.about-contact {
+  margin-top: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.contact-email {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: var(--body-size);
+  letter-spacing: 0.01em;
+  transition: color 160ms ease;
+}
+
+.contact-email:hover {
+  color: var(--text);
+}
+
+.contact-email:focus-visible {
+  outline: 1.5px solid var(--focus);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
 .social-links {
-  margin-top: 1.75rem;
   display: flex;
   align-items: center;
   gap: 1rem;

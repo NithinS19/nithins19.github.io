@@ -37,7 +37,7 @@ MANIFEST_PATH = ROOT / "photos" / "photos.json"
 VIDEOS_MANIFEST_PATH = ROOT / "videos" / "videos.json"
 SITEMAP_PATH = ROOT / "sitemap.xml"
 SITE_URL = "https://nithins19.github.io"
-STATIC_PAGES = ("videos.html", "about.html", "contact.html")
+STATIC_PAGES = ("videos.html", "about.html")
 
 THUMB_WIDTH = 1200
 THUMB_QUALITY = 84

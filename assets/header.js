@@ -3,9 +3,9 @@
 
   const SITE_TITLE = "Nithin";
   const NAV_LINKS = [
+    { label: "Home", href: "./", isHome: true },
     { label: "Videos", href: "videos.html" },
-    { label: "About", href: "about.html" },
-    { label: "Contact", href: "contact.html" }
+    { label: "About", href: "about.html" }
     // Add future pages here (automatically updates across the entire site):
     // { label: "Blog", href: "blog.html" }
   ];
@@ -61,11 +61,18 @@
 
       NAV_LINKS.forEach((item) => {
         const a = document.createElement("a");
-        a.href = `${base}${item.href}`;
-        a.textContent = item.label;
-        if (current === item.href.toLowerCase()) {
-          a.setAttribute("aria-current", "page");
+        if (item.isHome) {
+          a.href = base ? `${base}index.html` : "./";
+          if (current === "" || current === "index.html") {
+            a.setAttribute("aria-current", "page");
+          }
+        } else {
+          a.href = `${base}${item.href}`;
+          if (current === item.href.toLowerCase()) {
+            a.setAttribute("aria-current", "page");
+          }
         }
+        a.textContent = item.label;
         nav.appendChild(a);
       });
 
