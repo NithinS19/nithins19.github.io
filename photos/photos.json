@@ -1,5 +1,25 @@
 [
   {
+    "thumb": "photos/thumbs/street-photography-leuven-belgium.webp",
+    "full": "photos/full/street-photography-leuven-belgium.webp",
+    "alt": "Street photography Leuven Belgium",
+    "width": 2560,
+    "height": 1751,
+    "taken_at": "2026-11-14",
+    "uploaded_at": "2026-12-29T20:47:47Z",
+    "exif": {
+      "camera": "Canon PowerShot V1",
+      "focal_length": "25.6mm",
+      "aperture": "f/4.5",
+      "shutter_speed": "1/200s",
+      "iso": 100
+    },
+    "title": "",
+    "description": "",
+    "youtube": "",
+    "link": ""
+  },
+  {
     "thumb": "photos/thumbs/villiers-abbe-villers-la-ville-wallon-belgium.webp",
     "full": "photos/full/villiers-abbe-villers-la-ville-wallon-belgium.webp",
     "alt": "Villers Abbe, Villers la Ville, Walloon, Belgium",
